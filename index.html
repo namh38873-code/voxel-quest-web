@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Voxel Quest — Thung Lũng Khối Vuông</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  #c{position:fixed;inset:0;display:block;touch-action:none}
+  .hud{position:fixed;z-index:5;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.55);pointer-events:none}
+  #topLeft{top:calc(10px + env(safe-area-inset-top));left:12px}
+  #hearts{display:flex;gap:3px;font-size:30px;line-height:1}
+  #hearts .heart{color:#ff3b47;text-shadow:0 2px 0 #fff,0 -1px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 4px 7px rgba(0,0,0,.45)}
+  #hearts .heart.off{color:rgba(40,30,30,.55)}
+  #hpWrap{width:min(190px,30vw);height:13px;margin-top:5px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.9);border-radius:8px;overflow:hidden}
+  #hpBar{height:100%;width:100%;background:linear-gradient(90deg,#e53935,#ff7043);transition:width .15s}
+  #minimap{position:fixed;z-index:5;right:calc(14px + env(safe-area-inset-right));bottom:calc(224px + env(safe-area-inset-bottom));width:132px;height:150px;border:3px solid rgba(255,255,255,.85);border-radius:10px;box-shadow:0 5px 16px rgba(0,0,0,.4);pointer-events:none;background:#2e7fb8}
+  @media (max-height:430px){#minimap{width:100px;height:114px;bottom:calc(196px + env(safe-area-inset-bottom))}#hearts{font-size:24px}}
+  #coinRow{margin-top:6px;font-weight:800;font-size:17px}
+  #xpWrap{width:min(190px,30vw);height:9px;margin-top:4px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.8);border-radius:7px;overflow:hidden}
+  #xpBar{height:100%;width:0%;background:linear-gradient(90deg,#7c4dff,#c77dff);transition:width .2s}
+  #marker{top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:4px 14px;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center}
+  #markerArrow{display:inline-block;color:#ffd93d;font-size:17px}
+  #quest{top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:54vw;text-align:center;background:rgba(30,45,20,.62);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:7px 14px;font-size:clamp(12px,2.4vh,16px);font-weight:700;line-height:1.3}
+  #bossWrap{top:calc(112px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(480px,62vw);display:none;text-align:center}
+  #bossName{font-weight:900;letter-spacing:1px;font-size:15px;color:#ffd9a0}
+  #bossOuter{height:15px;background:rgba(0,0,0,.55);border:2px solid #ffd9a0;border-radius:9px;overflow:hidden;margin-top:3px}
+  #bossBar{height:100%;width:100%;background:linear-gradient(90deg,#b71c1c,#ff7043);transition:width .15s}
+  #toast{bottom:24vh;left:50%;transform:translateX(-50%);background:rgba(30,45,20,.8);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:9px 16px;font-weight:700;font-size:clamp(13px,2.6vh,17px);opacity:0;transition:opacity .25s;white-space:nowrap;max-width:92vw}
+  #prompt{bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;display:none}
+  #dialog{bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,86vw);background:rgba(35,30,18,.94);border:2px solid #ffd9a0;border-radius:16px;padding:14px 18px;display:none;pointer-events:auto}
+  #dlgName{color:#ffd9a0;font-weight:900;margin-bottom:4px}
+  #dlgText{font-size:16px;line-height:1.45}
+  #dlgHint{text-align:right;font-size:12px;opacity:.75;margin-top:6px}
+  #joyBase{position:fixed;z-index:6;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.45);touch-action:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.75);border:2px solid rgba(0,0,0,.25);transform:translate(-50%,-50%)}
+  .btn{position:fixed;z-index:6;border-radius:50%;border:2px solid rgba(255,255,255,.65);color:#fff;font-weight:900;text-shadow:0 2px 3px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none;cursor:pointer}
+  .btn:active{filter:brightness(1.35)}
+  #btnAtk{right:calc(24px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:96px;height:96px;background:radial-gradient(circle at 35% 30%,#ff9a5c,#d84315 70%);border:4px solid rgba(255,255,255,.9);font-size:17px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+  #btnRoll{right:calc(128px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:72px;height:72px;background:rgba(38,132,196,.82);font-size:15px}
+  #btnAct{right:calc(38px + env(safe-area-inset-right));bottom:calc(134px + env(safe-area-inset-bottom));width:72px;height:72px;background:rgba(46,160,90,.85);font-size:13px;padding:4px}
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,rgba(20,40,25,.45),rgba(20,40,25,.78));color:#fff;text-align:center;padding:20px}
+  .overlay h1{font-size:clamp(36px,10vh,68px);letter-spacing:2px;color:#ffe3ae;text-shadow:0 4px 0 #7a4a12,0 8px 22px rgba(0,0,0,.6)}
+  .overlay p{max-width:640px;line-height:1.55;font-size:clamp(14px,2.8vh,18px);text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  .bigBtn{pointer-events:auto;background:linear-gradient(180deg,#ffb03a,#f07818);border:3px solid #ffe3ae;color:#fff;font-size:clamp(19px,4vh,26px);font-weight:900;padding:14px 46px;border-radius:999px;box-shadow:0 6px 0 #a34d0c,0 12px 24px rgba(0,0,0,.45);cursor:pointer}
+  .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #a34d0c}
+  #endScreen{display:none}
+  #rotateHint{display:none}
+  @media (orientation:portrait){#rotateHint{display:flex;z-index:20;background:rgba(20,40,25,.95)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud" id="topLeft">
+  <div id="hearts"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div>
+  <div id="hpWrap"><div id="hpBar"></div></div>
+  <div id="coinRow">🪙 <span id="coins">0</span> &nbsp;⭐ Cấp <span id="level">1</span></div>
+  <div id="xpWrap"><div id="xpBar"></div></div>
+</div>
+<canvas id="minimap" width="264" height="300"></canvas>
+<div class="hud" id="quest">Nhiệm vụ: Vào làng nói chuyện với Trưởng làng</div>
+<div class="hud" id="marker"><span id="compass">🧭 Bắc</span><span id="markerArrow">➤</span><span id="markerDist"></span></div>
+<div class="hud" id="bossWrap"><div id="bossName">👑 VUA GOBLIN GIỮ ĐỀN</div><div id="bossOuter"><div id="bossBar"></div></div></div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="dialog"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgHint">Chạm TƯƠNG TÁC để tiếp tục ▸</div></div>
+
+<div id="joyBase"><div id="joyKnob"></div></div>
+<div class="btn" id="btnAtk">CHÉM</div>
+<div class="btn" id="btnRoll">LĂN</div>
+<div class="btn" id="btnAct">TƯƠNG<br>TÁC</div>
+
+<div class="overlay" id="startScreen">
+  <h1>VOXEL QUEST</h1>
+  <p>Thung lũng khối vuông bị quái rừng quấy phá, Vua Goblin chiếm đền cổ trên núi.<br>
+  Joystick trái để đi · Vuốt màn hình xoay camera · CHÉM đánh quái · LĂN né đòn · TƯƠNG TÁC nói chuyện / gạt công tắc.</p>
+  <button class="bigBtn" id="startBtn">ĐANG TẢI…</button>
+</div>
+<div class="overlay" id="endScreen">
+  <h1 id="endTitle">THẮNG!</h1>
+  <p id="endText"></p>
+  <button class="bigBtn" id="againBtn">CHƠI LẠI</button>
+</div>
+<div class="overlay" id="rotateHint">
+  <h1 style="font-size:34px">XOAY NGANG MÀN HÌNH</h1>
+  <p>Voxel Quest chơi màn ngang. Xoay điện thoại ngang lại để chơi nhé!</p>
+</div>
+
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
